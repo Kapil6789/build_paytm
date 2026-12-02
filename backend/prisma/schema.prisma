@@ -20,6 +20,7 @@ model User{
   password   String @unique
   firstName   String
   lastName    String
+  phoneNumber String? @unique
   balance     Int  @default(0)
   account      Account?
   createdAt    DateTime  @default(now())
@@ -41,6 +42,7 @@ model WalletTransaction {
   senderId    Int
   recipientId Int
   amount      Int
+  note        String?
   createdAt   DateTime @default(now())
   sender      User     @relation("SentTransactions", fields: [senderId], references: [id])
   recipient   User     @relation("ReceivedTransactions", fields: [recipientId], references: [id])

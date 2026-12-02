@@ -5,10 +5,18 @@ import prisma from "../prisma/db.config.js"
 export const tranferFunds = async (req, res) => {
    const toAccountId = Number(req.body.toAccountId);
    const amount = Number(req.body.amount);
+   const noteInput = req.body.note;
    const fromAccountId = req.userId;
 
    if (!Number.isInteger(toAccountId) || toAccountId < 1 || !Number.isInteger(amount) || amount < 1) {
       return res.status(400).json({ message: "Enter a valid recipient and a whole amount greater than zero." });
+   }
+   if (noteInput !== undefined && noteInput !== null && typeof noteInput !== "string") {
+      return res.status(400).json({ message: "The transfer note must be text." });
+   }
+   const note = typeof noteInput === "string" ? noteInput.trim() : "";
+   if (note.length > 160) {
+      return res.status(400).json({ message: "The transfer note must be 160 characters or fewer." });
    }
    if (toAccountId === fromAccountId) {
       return res.status(400).json({ message: "You can’t send money to your own account." });
@@ -28,7 +36,7 @@ export const tranferFunds = async (req, res) => {
             tx.account.update({ where: { userId: toAccountId }, data: { balance: { increment: amount } } }),
          ]);
          await tx.walletTransaction.create({
-            data: { senderId: fromAccountId, recipientId: toAccountId, amount },
+            data: { senderId: fromAccountId, recipientId: toAccountId, amount, note: note || null },
          });
          return { sender: updatedSender.balance, recipient: updatedRecipient.balance };
       });
@@ -78,6 +86,7 @@ export const getTransactions = async (req, res) => {
             return {
                id: transaction.id,
                amount: transaction.amount,
+               note: transaction.note,
                createdAt: transaction.createdAt,
                direction: isSent ? "sent" : "received",
                counterparty: isSent ? transaction.recipient : transaction.sender,

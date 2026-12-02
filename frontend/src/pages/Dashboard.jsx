@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import { API_URL } from "../api";
 import { Link, useNavigate } from "react-router-dom";
@@ -25,8 +25,32 @@ export const Dashboard = () => {
   const [usersLoading, setUsersLoading] = useState(true);
   const [error, setError] = useState("");
   const [usersError, setUsersError] = useState("");
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const navigate = useNavigate();
   const token = localStorage.getItem("token");
+  const accountMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+
+    function closeOnOutsideClick(event) {
+      if (!accountMenuRef.current?.contains(event.target)) setAccountMenuOpen(false);
+    }
+
+    function closeOnEscape(event) {
+      if (event.key === "Escape") {
+        setAccountMenuOpen(false);
+        accountMenuRef.current?.querySelector("button")?.focus();
+      }
+    }
+
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [accountMenuOpen]);
 
   useEffect(() => {
     if (!token) {
@@ -95,14 +119,53 @@ export const Dashboard = () => {
     navigate(`/sendmoney?id=${recipient.id}&name=${encodeURIComponent(name)}&username=${encodeURIComponent(recipient.username)}`);
   }
 
+  function signOut() {
+    localStorage.removeItem("token");
+    navigate("/signin", { replace: true });
+  }
+
   return (
     <div className="wallet-app">
       <header className="app-nav">
         <Link to="/dashboard" className="app-brand"><span className="app-brand-mark">p</span> pay<span>tm</span></Link>
         <div className="app-nav-right">
           <span className="app-welcome">Hi, {account?.firstName ?? "there"}</span>
-          <span className="app-avatar" aria-label={fullName}>{initials}</span>
-          <button className="app-logout" onClick={() => { localStorage.removeItem("token"); navigate("/signin", { replace: true }); }}>Sign out</button>
+          <div className="account-menu" ref={accountMenuRef}>
+            <button
+              className="app-avatar account-menu-trigger"
+              type="button"
+              aria-label={`Account options for ${fullName}`}
+              aria-haspopup="true"
+              aria-expanded={accountMenuOpen}
+              aria-controls="account-menu-popover"
+              onClick={() => setAccountMenuOpen((isOpen) => !isOpen)}
+            >
+              {initials}
+            </button>
+            {accountMenuOpen && (
+              <div className="account-menu-popover" id="account-menu-popover" aria-label="Account options">
+                <div className="account-menu-profile">
+                  <strong>{fullName}</strong>
+                  {account?.username && <span>{account.username}</span>}
+                </div>
+                <Link
+                  to="/account-settings"
+                  className="account-menu-item"
+                  onClick={() => setAccountMenuOpen(false)}
+                >
+                  Manage phone number
+                </Link>
+                <Link
+                  to="/change-password"
+                  className="account-menu-item"
+                  onClick={() => setAccountMenuOpen(false)}
+                >
+                  Change password
+                </Link>
+                <button className="account-menu-item" type="button" onClick={signOut}>Sign out</button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
@@ -151,6 +214,7 @@ export const Dashboard = () => {
                     <div className="transaction-details">
                       <strong>{isSent ? "Sent to" : "Received from"} {counterpartyName}</strong>
                       <span>{transaction.counterparty.username} · {formatTransactionDate(transaction.createdAt)}</span>
+                      {transaction.note && <p className="transaction-message">{transaction.note}</p>}
                     </div>
                     <strong className={`transaction-amount ${isSent ? "transaction-amount-sent" : "transaction-amount-received"}`}>{isSent ? "−" : "+"}{formatRupees(transaction.amount)}</strong>
                   </article>
@@ -162,7 +226,8 @@ export const Dashboard = () => {
 
         <section className="people-section">
           <div className="section-heading"><div><span className="app-kicker">QUICK TRANSFERS</span><h2>People</h2><p>Find someone and send money in a few taps.</p></div><span className="people-count">{recipients.length} {recipients.length === 1 ? "person" : "people"}</span></div>
-          <label className="people-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name or username" aria-label="Search people" /><kbd>⌘ K</kbd></label>
+          <label className="people-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, username or phone" aria-label="Search people by name, username, or full phone number" /><kbd>⌘ K</kbd></label>
+          <p className="people-search-hint">For phone lookup, enter the full number with its country code.</p>
 
           {usersError && <div className="app-alert" role="alert">{usersError}</div>}
           {usersLoading ? <div className="people-loading">Finding people…</div> : recipients.length === 0 ? (

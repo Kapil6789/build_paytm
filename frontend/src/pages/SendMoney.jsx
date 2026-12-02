@@ -15,12 +15,14 @@ export const SendMoney = () => {
   const recipientName = searchParams.get("name") || "Paytm user";
   const recipientUsername = searchParams.get("username") || "";
   const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
   const [balance, setBalance] = useState(null);
   const [loadingBalance, setLoadingBalance] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [sentAmount, setSentAmount] = useState(0);
+  const [sentNote, setSentNote] = useState("");
   const token = localStorage.getItem("token");
 
   useEffect(() => {
@@ -52,11 +54,14 @@ export const SendMoney = () => {
       const { data } = await axios.post(`${api}/account/transferFunds`, {
         toAccountId: recipientId,
         amount: value,
+        note: note.trim(),
       }, { headers: { Authorization: `Bearer ${token}` } });
       setBalance(data.balance);
       setSentAmount(value);
+      setSentNote(note.trim());
       setSuccess(true);
       setAmount("");
+      setNote("");
     } catch (err) {
       if (err.response?.status === 401) {
         localStorage.removeItem("token");
@@ -85,6 +90,7 @@ export const SendMoney = () => {
               <span className="app-kicker">TRANSFER COMPLETE</span>
               <h2>Money sent successfully</h2>
               <p>You sent {formatRupees(sentAmount)} to {recipientName}. Your wallet balance is now {formatRupees(balance)}.</p>
+              {sentNote && <p className="transfer-success-note">Note: {sentNote}</p>}
               <Link className="transfer-submit transfer-done" to="/dashboard">Back to wallet <span aria-hidden="true">→</span></Link>
             </div>
           ) : (
@@ -93,6 +99,9 @@ export const SendMoney = () => {
               <form onSubmit={handleSubmit}>
                 <label className="transfer-amount-label" htmlFor="transfer-amount">Amount to send</label>
                 <div className="transfer-amount-wrap"><span>₹</span><input id="transfer-amount" type="number" min="1" step="1" inputMode="numeric" placeholder="0" value={amount} onChange={(event) => setAmount(event.target.value)} required /><span className="amount-currency">INR</span></div>
+                <label className="transfer-amount-label transfer-message-label" htmlFor="transfer-message">Note (optional)</label>
+                <textarea id="transfer-message" className="transfer-message-input" maxLength={160} placeholder="Add a note for the recipient" value={note} onChange={(event) => setNote(event.target.value)} />
+                <p className="transfer-message-count">{note.length}/160</p>
                 <div className="available-balance"><span>Available balance</span><strong>{loadingBalance ? "Loading…" : formatRupees(balance)}</strong></div>
                 {error && <p className="transfer-error" role="alert">{error}</p>}
                 <button className="transfer-submit" type="submit" disabled={submitting || loadingBalance || balance === null}>

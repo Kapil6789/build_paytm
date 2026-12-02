@@ -8,6 +8,7 @@ export const Signup = () => {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [username, setUsername] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
   const [balance, setBalance] = useState("0");
   const [error, setError] = useState("");
@@ -20,15 +21,16 @@ export const Signup = () => {
     setBusy(true);
     try {
       const response = await axios.post(`${API_URL}/user/signup`, {
-        username: username.trim(), firstName: firstName.trim(), lastName: lastName.trim(), password, balance,
+        username: username.trim(), firstName: firstName.trim(), lastName: lastName.trim(),
+        phoneNumber: phoneNumber.trim(), password, balance,
       });
       if (!response.data.token) throw new Error("The server did not return a sign-up token.");
       localStorage.setItem("token", response.data.token);
       navigate("/dashboard");
     } catch (err) {
-      setError(err.response?.status === 409
+      setError(err.response?.data?.message || (err.response?.status === 409
         ? "That account already exists. Try signing in instead."
-        : "We couldn’t create your account. Check your details and make sure the server is running.");
+        : "We couldn’t create your account. Check your details and make sure the server is running."));
     } finally {
       setBusy(false);
     }
@@ -51,6 +53,9 @@ export const Signup = () => {
         </div>
         <AuthField id="signup-username" label="Username" type="text" placeholder="you@example.com"
           autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required />
+        <AuthField id="signup-phone" label="Phone number (optional)" type="tel" placeholder="+919876543210"
+          autoComplete="tel" value={phoneNumber} onChange={(event) => setPhoneNumber(event.target.value)} />
+        <p className="auth-hint">Include the country code to let people find you by phone.</p>
         <AuthField id="signup-password" label="Password" type="password" placeholder="Choose a password"
           autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
         <AuthField id="signup-balance" label="Opening balance" type="number" min="0" step="1" placeholder="0"

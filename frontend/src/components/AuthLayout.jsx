@@ -38,7 +38,7 @@ export const AuthLayout = ({ mode, title, description, children }) => (
         <div className="showcase-dots" aria-hidden="true"><i /><i /><i /></div>
         <p className="showcase-footnote">One account for the things that move you.</p>
       </aside>
-      <section className="auth-content" aria-label={mode === "create" ? "Create account" : "Sign in"}>
+      <section className="auth-content" aria-label={mode === "create" ? "Create account" : mode === "change-password" ? "Change password" : "Sign in"}>
         {children}
       </section>
     </section>
