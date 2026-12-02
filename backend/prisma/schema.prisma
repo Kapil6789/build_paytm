@@ -23,6 +23,8 @@ model User{
   balance     Int  @default(0)
   account      Account?
   createdAt    DateTime  @default(now())
+  sentTransactions     WalletTransaction[] @relation("SentTransactions")
+  receivedTransactions WalletTransaction[] @relation("ReceivedTransactions")
 }
 
 
@@ -32,4 +34,17 @@ model Account{
   user          User   @relation(fields:[userId],references: [id])
   createdAt    DateTime  @default(now())
 
+}
+
+model WalletTransaction {
+  id          Int      @id @default(autoincrement())
+  senderId    Int
+  recipientId Int
+  amount      Int
+  createdAt   DateTime @default(now())
+  sender      User     @relation("SentTransactions", fields: [senderId], references: [id])
+  recipient   User     @relation("ReceivedTransactions", fields: [recipientId], references: [id])
+
+  @@index([senderId, createdAt])
+  @@index([recipientId, createdAt])
 }

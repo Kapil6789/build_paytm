@@ -27,6 +27,9 @@ export const tranferFunds = async (req, res) => {
             tx.account.update({ where: { userId: fromAccountId }, data: { balance: { decrement: amount } } }),
             tx.account.update({ where: { userId: toAccountId }, data: { balance: { increment: amount } } }),
          ]);
+         await tx.walletTransaction.create({
+            data: { senderId: fromAccountId, recipientId: toAccountId, amount },
+         });
          return { sender: updatedSender.balance, recipient: updatedRecipient.balance };
       });
 
@@ -34,6 +37,56 @@ export const tranferFunds = async (req, res) => {
    } catch (err) {
       console.error("Transfer failed:", err);
       return res.status(err.status ?? 500).json({ message: err.status ? err.message : "The transfer could not be completed." });
+   }
+};
+
+export const getTransactions = async (req, res) => {
+   const userId = req.userId;
+
+   try {
+      const [transactions, sent, received] = await Promise.all([
+         prisma.walletTransaction.findMany({
+            where: { OR: [{ senderId: userId }, { recipientId: userId }] },
+            include: {
+               sender: { select: { id: true, username: true, firstName: true, lastName: true } },
+               recipient: { select: { id: true, username: true, firstName: true, lastName: true } },
+            },
+            orderBy: { createdAt: "desc" },
+         }),
+         prisma.walletTransaction.aggregate({
+            where: { senderId: userId },
+            _sum: { amount: true },
+            _count: { _all: true },
+         }),
+         prisma.walletTransaction.aggregate({
+            where: { recipientId: userId },
+            _sum: { amount: true },
+            _count: { _all: true },
+         }),
+      ]);
+
+      return res.json({
+         summary: {
+            totalSent: sent._sum.amount ?? 0,
+            sentCount: sent._count._all,
+            totalReceived: received._sum.amount ?? 0,
+            receivedCount: received._count._all,
+            transactionCount: transactions.length,
+         },
+         transactions: transactions.map((transaction) => {
+            const isSent = transaction.senderId === userId;
+            return {
+               id: transaction.id,
+               amount: transaction.amount,
+               createdAt: transaction.createdAt,
+               direction: isSent ? "sent" : "received",
+               counterparty: isSent ? transaction.recipient : transaction.sender,
+            };
+         }),
+      });
+   } catch (err) {
+      console.error("Could not load transaction history:", err);
+      return res.status(500).json({ message: "Could not load your transactions." });
    }
 };
 

@@ -241,6 +241,27 @@ button, input { font: inherit; }
 .balance-card-chip { position: relative; width: 26px; height: 19px; border-radius: 5px; background: linear-gradient(135deg, #eaf5ff, #b7d2f0); }
 .balance-card-caption { position: relative; color: rgba(239,247,255,.74); font-size: 8px; font-weight: 750; letter-spacing: 1.3px; }
 .balance-card-stars { position: relative; font-size: 11px; letter-spacing: 1.3px; }
+.transactions-section { margin-top: 40px; }
+.transaction-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 13px; }
+.transaction-summary-card { display: flex; flex-direction: column; gap: 6px; padding: 17px 19px; border: 1px solid #e6ebf2; border-radius: 12px; background: #fff; }
+.transaction-summary-card > span, .transaction-summary-card small { color: #8794a7; font-size: 11px; }
+.transaction-summary-card strong { color: #263750; font-size: 21px; letter-spacing: -.4px; }
+.transaction-summary-card small { font-size: 10px; }
+.transaction-list { overflow: hidden; border: 1px solid #e6ebf2; border-radius: 12px; background: #fff; }
+.transaction-row { display: flex; min-width: 0; align-items: center; gap: 12px; padding: 14px 17px; }
+.transaction-row + .transaction-row { border-top: 1px solid #edf0f5; }
+.transaction-avatar { display: grid; width: 38px; height: 38px; flex: 0 0 auto; place-items: center; border-radius: 50%; font-size: 18px; font-weight: 700; }
+.transaction-avatar-sent { background: #fff0e8; color: #bd673f; }
+.transaction-avatar-received { background: #e6f6ee; color: #34886b; }
+.transaction-details { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 5px; }
+.transaction-details strong { overflow: hidden; color: #30415b; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.transaction-details span { overflow: hidden; color: #96a1b1; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.transaction-amount { flex: 0 0 auto; font-size: 12px; }
+.transaction-amount-sent { color: #b75b46; }
+.transaction-amount-received { color: #288267; }
+.transaction-empty { padding: 25px 18px; border: 1px dashed #d9e2ed; border-radius: 12px; background: rgba(255,255,255,.65); color: #8090a5; font-size: 12px; text-align: center; }
+.transaction-empty strong { color: #41536d; }
+.transaction-empty p { margin: 5px 0 0; color: #8d99aa; font-size: 11px; }
 .people-section { margin-top: 42px; }
 .section-heading { display: flex; align-items: end; justify-content: space-between; margin-bottom: 19px; }
 .section-heading h2 { margin: 5px 0 5px; color: #1d2c46; font-size: 22px; letter-spacing: -.5px; }
@@ -322,6 +343,11 @@ button, input { font: inherit; }
   .balance-panel { min-height: 178px; padding: 24px; }
   .balance-panel-action { width: 126px; height: 112px; padding: 13px; }
   .balance-card-stars { font-size: 8px; }
+  .transaction-summary-card { padding: 14px; }
+  .transaction-summary-card strong { font-size: 18px; }
+  .transaction-row { gap: 9px; padding: 12px; }
+  .transaction-avatar { width: 34px; height: 34px; }
+  .transaction-amount { font-size: 10px; }
   .people-section { margin-top: 32px; }
   .people-grid { grid-template-columns: 1fr; }
   .dashboard-footer { gap: 12px; font-size: 9px; }

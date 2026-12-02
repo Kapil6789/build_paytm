@@ -7,9 +7,18 @@ const api = API_URL;
 const formatRupees = (amount) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 0,
 }).format(amount ?? 0);
+const formatTransactionDate = (date) => new Intl.DateTimeFormat("en-IN", {
+  dateStyle: "medium", timeStyle: "short",
+}).format(new Date(date));
 
 export const Dashboard = () => {
   const [account, setAccount] = useState(null);
+  const [transactions, setTransactions] = useState([]);
+  const [transactionSummary, setTransactionSummary] = useState({
+    totalSent: 0, sentCount: 0, totalReceived: 0, receivedCount: 0, transactionCount: 0,
+  });
+  const [transactionsLoading, setTransactionsLoading] = useState(true);
+  const [transactionsError, setTransactionsError] = useState("");
   const [recipients, setRecipients] = useState([]);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -33,6 +42,30 @@ export const Dashboard = () => {
         } else setError("We couldn’t load your wallet. Please try again.");
       })
       .finally(() => setLoading(false));
+  }, [navigate, token]);
+
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    axios.get(`${api}/account/transactions`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    }).then(({ data }) => {
+      if (!Array.isArray(data.transactions) || !data.summary) {
+        throw new Error("Invalid transaction history response.");
+      }
+      setTransactions(data.transactions);
+      setTransactionSummary(data.summary);
+    }).catch((err) => {
+      if (err.name === "CanceledError") return;
+      if (err.response?.status === 401) {
+        localStorage.removeItem("token");
+        navigate("/signin", { replace: true });
+      } else setTransactionsError("We couldn’t load your transactions. Please try again.");
+    }).finally(() => {
+      if (!controller.signal.aborted) setTransactionsLoading(false);
+    });
+    return () => controller.abort();
   }, [navigate, token]);
 
   useEffect(() => {
@@ -93,6 +126,38 @@ export const Dashboard = () => {
             <span className="balance-card-caption">PAYTM WALLET</span>
             <span className="balance-card-stars">•••• &nbsp; •••• &nbsp; ••••</span>
           </div>
+        </section>
+
+        <section className="transactions-section" aria-labelledby="transactions-title">
+          <div className="section-heading">
+            <div><span className="app-kicker">WALLET ACTIVITY</span><h2 id="transactions-title">Transactions</h2><p>Your sent and received payments.</p></div>
+            <span className="people-count">{transactionsLoading ? "Loading…" : transactionsError ? "Unavailable" : `${transactionSummary.transactionCount} ${transactionSummary.transactionCount === 1 ? "transaction" : "transactions"}`}</span>
+          </div>
+          <div className="transaction-summary">
+            <article className="transaction-summary-card"><span>Total sent</span><strong>{transactionsLoading ? "Loading…" : transactionsError ? "Unavailable" : formatRupees(transactionSummary.totalSent)}</strong><small>{transactionsLoading || transactionsError ? " " : `${transactionSummary.sentCount} payments`}</small></article>
+            <article className="transaction-summary-card"><span>Total received</span><strong>{transactionsLoading ? "Loading…" : transactionsError ? "Unavailable" : formatRupees(transactionSummary.totalReceived)}</strong><small>{transactionsLoading || transactionsError ? " " : `${transactionSummary.receivedCount} payments`}</small></article>
+          </div>
+          {transactionsError && <div className="app-alert" role="alert">{transactionsError}</div>}
+          {transactionsLoading ? <div className="transaction-empty">Loading transactions…</div> : transactionsError ? null : transactions.length === 0 ? (
+            <div className="transaction-empty"><strong>No transactions yet</strong><p>Your sent and received payments will appear here.</p></div>
+          ) : (
+            <div className="transaction-list">
+              {transactions.map((transaction) => {
+                const isSent = transaction.direction === "sent";
+                const counterpartyName = [transaction.counterparty.firstName, transaction.counterparty.lastName].filter(Boolean).join(" ");
+                return (
+                  <article className="transaction-row" key={transaction.id}>
+                    <span className={`transaction-avatar ${isSent ? "transaction-avatar-sent" : "transaction-avatar-received"}`} aria-hidden="true">{isSent ? "↗" : "↙"}</span>
+                    <div className="transaction-details">
+                      <strong>{isSent ? "Sent to" : "Received from"} {counterpartyName}</strong>
+                      <span>{transaction.counterparty.username} · {formatTransactionDate(transaction.createdAt)}</span>
+                    </div>
+                    <strong className={`transaction-amount ${isSent ? "transaction-amount-sent" : "transaction-amount-received"}`}>{isSent ? "−" : "+"}{formatRupees(transaction.amount)}</strong>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </section>
 
         <section className="people-section">
